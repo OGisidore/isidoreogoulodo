@@ -61,9 +61,13 @@ main() {
     -d "$SITE_DIR$_baseurl" -c "$_config"
 
   # test
-  bundle exec htmlproofer "$SITE_DIR" \
+  bundle exec htmlproofer "$SITE_DIR$_baseurl" \
     --disable-external \
     --ignore-urls "/^http:\/\/127.0.0.1/,/^http:\/\/0.0.0.0/,/^http:\/\/localhost/"
+
+  # Le sélecteur de langue dépend de classes CSS servies uniquement en
+  # production : il faut relire la sortie de build, pas se fier au rendu local.
+  python3 "$(dirname "$0")/test-i18n.py" "$SITE_DIR$_baseurl"
 }
 
 while (($#)); do

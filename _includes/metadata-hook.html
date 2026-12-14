@@ -1,0 +1,20 @@
+{%- comment -%}
+  Métadonnées personnalisées — point d'extension prévu par Chirpy, inséré juste
+  avant </head>.
+
+  Liens « alternate » hreflang pour le site bilingue. La table
+  `page.alternate_langs` est remplie par _plugins/polyglot-i18n-urls.rb, qui
+  corrige aussi le canonical (voir l'en-tête de ce fichier pour le détail).
+
+  Les URL sont écrites en `ferh=`, l'échappatoire de Polyglot : il les restitue
+  en `href=` sans y ajouter le préfixe de langue. Sans cela, dans la passe
+  française, le lien vers la version anglaise serait réécrit vers /fr-FR/ et
+  l'ensemble des alternates pointerait vers une seule langue.
+{%- endcomment -%}
+
+{%- if page.alternate_langs -%}
+  {%- for alternate in page.alternate_langs -%}
+    <link rel="alternate" hreflang="{{ alternate[0] }}" ferh="{{ alternate[1] }}">
+  {%- endfor -%}
+  <link rel="alternate" hreflang="x-default" ferh="{{ page.alternate_langs[site.default_lang] }}">
+{%- endif -%}

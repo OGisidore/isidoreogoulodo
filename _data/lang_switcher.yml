@@ -1,0 +1,21 @@
+# Libellés du sélecteur de langue — utilisé par _includes/language-switcher.html
+#
+# Chaque clé doit correspondre à une entrée de `languages:` dans _config.yml
+# (à ne pas confondre : ici c'est `site.data.lang_switcher`, pas `site.languages`).
+#
+#   name  : nom de la langue, écrit DANS cette langue (jamais traduit)
+#   label : libellé du champ, affiché quand l'interface est dans cette langue
+#   aria  : texte pour les lecteurs d'écran, dans cette langue
+#
+# Pour ajouter une langue : l'ajouter à `languages:` dans _config.yml, créer
+# _posts/<code>/ et ajouter un bloc ici. Rien d'autre à toucher.
+
+en:
+  name: English
+  label: Language
+  aria: Choose site language
+
+fr-FR:
+  name: Français
+  label: Langue
+  aria: Choisir la langue du site

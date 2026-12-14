@@ -1,21 +1,44 @@
+---
+layout: compress
+---
+
+{%- comment -%}
+  Le front matter ci-dessus n'est pas cosmétique : sans lui ce fichier est lu
+  comme ressource statique alors que la version du thème est une page, les deux
+  atterrissent dans des listes différentes, Jekyll ne peut plus les dédoublonner
+  et signale « Conflict: destination is shared by multiple files ». Avec, le
+  fichier remplace proprement celui du thème.
+{%- endcomment -%}
+
+{%- assign favicons = '/assets/img/favicons' | relative_url -%}
 {
-  "name": "MyWebSite",
-  "short_name": "MySite",
+  "name": {{ site.title | jsonify }},
+  "short_name": {{ site.title | jsonify }},
+  "description": {{ site.description | strip_newlines | strip | jsonify }},
+  "lang": {{ site.default_lang | default: site.lang | jsonify }},
   "icons": [
     {
-      "src": "/web-app-manifest-192x192.png",
+      "src": "{{ favicons }}/web-app-manifest-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any"
     },
     {
-      "src": "/web-app-manifest-512x512.png",
+      "src": "{{ favicons }}/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "{{ favicons }}/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#ffffff",
+  "start_url": "{{ '/' | relative_url }}",
+  "scope": "{{ '/' | relative_url }}",
+  "theme_color": "#f7f7f7",
   "background_color": "#ffffff",
   "display": "standalone"
 }

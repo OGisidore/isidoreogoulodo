@@ -1,43 +1,86 @@
-# Chirpy Starter
+# blog.isidoreogoulodo.com
 
-[![Gem Version](https://img.shields.io/gem/v/jekyll-theme-chirpy)][gem]&nbsp;
-[![GitHub license](https://img.shields.io/github/license/cotes2020/chirpy-starter.svg?color=blue)][mit]
+Portfolio et blog personnel d'Isidore OGOULODO — site [Jekyll][jekyll] bilingue
+(anglais / français) bâti sur le thème [Chirpy][chirpy] et [jekyll-polyglot][polyglot],
+déployé sur GitHub Pages.
 
-When installing the [**Chirpy**][chirpy] theme through [RubyGems.org][gem], Jekyll can only read files in the folders
-`_data`, `_layouts`, `_includes`, `_sass` and `assets`, as well as a small part of options of the `_config.yml` file
-from the theme's gem. If you have ever installed this theme gem, you can use the command
-`bundle info --path jekyll-theme-chirpy` to locate these files.
+[![Build and Deploy](https://github.com/OGisidore/isidoreogoulodo/actions/workflows/pages-deploy.yml/badge.svg)](https://github.com/OGisidore/isidoreogoulodo/actions/workflows/pages-deploy.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)][mit]
 
-The Jekyll team claims that this is to leave the ball in the user’s court, but this also results in users not being
-able to enjoy the out-of-the-box experience when using feature-rich themes.
-
-To fully use all the features of **Chirpy**, you need to copy the other critical files from the theme's gem to your
-Jekyll site. The following is a list of targets:
+## Démarrer
 
 ```shell
-.
-├── _config.yml
-├── _plugins
-├── _tabs
-└── index.html
+bundle install          # dépendances Ruby
+bash tools/run.sh       # serveur local avec rechargement → http://127.0.0.1:4000
+bash tools/test.sh      # build de production + htmlproofer + test i18n
 ```
 
-To save you time, and also in case you lose some files while copying, we extract those files/configurations of the
-latest version of the **Chirpy** theme and the [CD][CD] workflow to here, so that you can start writing in minutes.
+## Écrire un article
 
-## Usage
+Un article vit dans `_posts/<langue>/` ; le dossier détermine sa langue
+(`lang_from_path: true`).
 
-Check out the [theme's docs](https://github.com/cotes2020/jekyll-theme-chirpy/wiki).
+```text
+_posts/en/2026-05-01-create-ec2-instance.md
+_posts/fr-FR/2026-05-01-creer-instance-ec2.md
+```
 
-## Contributing
+Deux clés de front matter font le lien entre les traductions :
 
-This repository is automatically updated with new releases from the theme repository. If you encounter any issues or want to contribute to its improvement, please visit the [theme repository][chirpy] to provide feedback.
+| Clé             | Rôle                                                                          |
+| --------------- | ----------------------------------------------------------------------------- |
+| `page_id`       | Identifiant **commun** aux traductions d'un même article. C'est lui qui permet au sélecteur de langue et aux liens `hreflang` de viser la bonne page même quand les slugs diffèrent. |
+| `lang-exclusive`| Restreint l'article aux langues listées, au lieu de le publier en repli partout. |
+| `permalink`     | URL sans préfixe de langue ; Polyglot ajoute `/fr-FR/` lui-même.                |
 
-## License
+Le nom de fichier doit porter la même date que le champ `date` du front matter.
 
-This work is published under [MIT][mit] License.
+## Ajouter une langue
 
-[gem]: https://rubygems.org/gems/jekyll-theme-chirpy
+1. Ajouter le code à `languages:` dans `_config.yml` (il doit correspondre à un
+   fichier de `_data/locales/` du thème, par ex. `es-ES.yml`).
+2. Créer `_posts/<code>/`.
+3. Ajouter un bloc dans [`_data/lang_switcher.yml`](_data/lang_switcher.yml).
+
+Rien d'autre à modifier : le sélecteur et les liens `hreflang` se déduisent de là.
+
+## Deux pièges à connaître
+
+Ces deux comportements ont déjà causé des bugs invisibles en local. Les relire
+avant toute modification de la barre latérale ou des URL.
+
+**1. Chirpy ne sert pas le même CSS en local et en production.** En
+développement, Bootstrap complet est chargé depuis un CDN ; en production, Chirpy
+bascule sur son propre build réduit (`_sass/main.bundle.scss`) et retire le CDN.
+`.form-select`, `.form-label`, `.position-relative`, `.px-3`, `.mb-2`,
+`.text-uppercase` et `.fw-semibold` n'y existent pas. Une interface qui s'appuie
+dessus s'affiche correctement en local et casse une fois déployée — d'où le
+`JEKYLL_ENV=production` de `tools/test.sh` et le test
+[`tools/test-i18n.py`](tools/test-i18n.py), qui vérifie que toute classe utilisée
+par le sélecteur de langue existe réellement dans la feuille servie.
+
+**2. Polyglot réécrit les `href` après rendu.** Dans la passe française, tout
+`href="/…"` devient `href="/fr-FR/…"`. Un lien vers une autre langue est donc
+ramené vers la langue courante. Pour y échapper, écrire `ferh="…"` : Polyglot le
+restitue en `href="…"` sans y toucher. Côté Liquid, `page.url` reste toujours
+neutre (`/about/`, jamais `/fr-FR/about/`).
+
+## Structure
+
+```text
+_data/lang_switcher.yml          libellés du sélecteur de langue
+_includes/language-switcher.html le sélecteur (barre latérale)
+_includes/metadata-hook.html     liens hreflang (point d'extension de Chirpy)
+_includes/search-loader.html     recherche, index par langue
+_plugins/polyglot-i18n-urls.rb   canonical + alternates par langue
+tools/test-i18n.py               test de non-régression du sélecteur
+```
+
+## Licence
+
+[MIT][mit] — thème [Chirpy][chirpy] © Cotes Chung.
+
+[jekyll]: https://jekyllrb.com/
 [chirpy]: https://github.com/cotes2020/jekyll-theme-chirpy/
-[CD]: https://en.wikipedia.org/wiki/Continuous_deployment
-[mit]: https://github.com/cotes2020/chirpy-starter/blob/master/LICENSE
+[polyglot]: https://github.com/untra/polyglot
+[mit]: LICENSE

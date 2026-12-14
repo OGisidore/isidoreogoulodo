@@ -1,44 +1,122 @@
-{% if site.languages.size > 1 %}
-  <div class="lang-switcher-wrap w-100 px-3 mt-2 mb-2">
-    <label for="sidebar-lang-select" class="form-label small text-muted text-uppercase mb-1 fw-semibold letter-spacing-tight">
-      {% if include.lang == 'fr-FR' %}Langue{% else %}Language{% endif %}
+{%- comment -%}
+  Sélecteur de langue (jekyll-polyglot), affiché dans la barre latérale.
+
+  Deux contraintes de l'environnement, à ne pas perdre de vue en cas de refonte :
+
+  1. CLASSES CSS — en production, Chirpy ne charge plus Bootstrap depuis le CDN :
+     il sert son propre build réduit (`_sass/main.bundle.scss`), d'où sont
+     absents `.form-select`, `.form-label`, `.position-relative`, `.px-3`,
+     `.mb-2`, `.text-uppercase` et `.fw-semibold`. Une maquette qui s'appuie
+     dessus paraît correcte en local et casse une fois déployée. Ce composant
+     n'utilise donc que ses propres classes, définies dans
+     assets/css/jekyll-theme-chirpy.scss.
+
+  2. URL — Polyglot réécrit, dans la sortie HTML, tout `href="/…"` des pages
+     dont la langue n'est pas `default_lang`, en `href="/<lang>/…"`. Des liens
+     normaux pointeraient donc tous vers la langue courante. Les cibles passent
+     pour cette raison par `value=` + navigation JS, et le repli sans JS utilise
+     `ferh=`, l'échappatoire prévue par Polyglot (`ferh="…"` est restitué en
+     `href="…"` sans réécriture).
+
+  Côté Liquid, `page.url` est toujours neutre (`/about/`, jamais `/fr-FR/about/`) :
+  le préfixe de langue est ajouté par Polyglot après rendu. C'est ce qui permet
+  de viser la page équivalente plutôt que l'accueil.
+{%- endcomment -%}
+
+{%- if site.languages.size > 1 -%}
+  {%- assign active_lang = site.active_lang | default: site.default_lang -%}
+  {%- assign ui = site.data.lang_switcher[include.lang] -%}
+
+  {%- comment -%} Construit options et repli en une passe, pour ne calculer les URL qu'une fois. {%- endcomment -%}
+  {%- assign options = '' -%}
+  {%- assign fallback = '' -%}
+
+  {%- for lang in site.languages -%}
+    {%- assign meta = site.data.lang_switcher[lang] -%}
+    {%- assign name = meta.name | default: lang -%}
+
+    {%- comment -%}
+      `permalink_lang` est fourni par Polyglot pour les documents partageant un
+      même `page_id` : il donne le permalien réel de la traduction, même quand
+      elle est slugifiée différemment (/posts/create-ec2-instance-aws/ ↔
+      /posts/creer-instance-ec2/). Sinon on retombe sur l'URL neutre de la page.
+    {%- endcomment -%}
+    {%- if page.permalink_lang and page.permalink_lang[lang] -%}
+      {%- assign path = page.permalink_lang[lang] -%}
+    {%- else -%}
+      {%- assign path = page.url | default: '/' -%}
+    {%- endif -%}
+    {%- assign path = path | prepend: '/' | replace: '//', '/' -%}
+
+    {%- if lang == site.default_lang -%}
+      {%- assign href = site.baseurl | append: path -%}
+    {%- else -%}
+      {%- assign href = site.baseurl | append: '/' | append: lang | append: path -%}
+    {%- endif -%}
+
+    {%- if lang == active_lang -%}
+      {%- capture options -%}
+        {{- options -}}
+        <option value="{{ href }}" selected>{{ name }}</option>
+      {%- endcapture -%}
+      {%- capture fallback -%}
+        {{- fallback -}}
+        <li class="lang-switcher__fallback-item" aria-current="page">{{ name }}</li>
+      {%- endcapture -%}
+    {%- else -%}
+      {%- capture options -%}
+        {{- options -}}
+        <option value="{{ href }}">{{ name }}</option>
+      {%- endcapture -%}
+      {%- capture fallback -%}
+        {{- fallback -}}
+        <li class="lang-switcher__fallback-item">
+          <a ferh="{{ href }}" hreflang="{{ lang }}">{{ name }}</a>
+        </li>
+      {%- endcapture -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  <div class="lang-switcher">
+    <label class="lang-switcher__label" for="lang-switcher-select">
+      {{- ui.label | default: 'Language' -}}
     </label>
-    <div class="lang-switcher-select-shell position-relative">
-      <i class="fas fa-globe lang-switcher-icon" aria-hidden="true"></i>
+
+    <div class="lang-switcher__control">
+      <i class="fas fa-globe lang-switcher__icon" aria-hidden="true"></i>
       <select
-        id="sidebar-lang-select"
-        class="form-select form-select-sm lang-switcher-select"
+        id="lang-switcher-select"
+        class="lang-switcher__select"
         autocomplete="off"
-        aria-label="{% if include.lang == 'fr-FR' %}Choisir la langue du site{% else %}Choose site language{% endif %}"
+        aria-label="{{ ui.aria | default: 'Choose site language' }}"
       >
-        {% for lang in site.languages %}
-          {% capture lang_label -%}
-            {%- case lang -%}
-              {%- when 'en' -%}English
-              {%- when 'fr-FR' -%}Français
-              {%- else -%}{{ lang }}
-            {%- endcase -%}
-          {%- endcapture %}
-          {% capture lang_href -%}
-            {{- site.baseurl -}}/{% if lang != site.default_lang %}{{ lang }}/{% endif %}{% if page.permalink_lang %}{% assign pl = page.permalink_lang[lang] %}{% if pl and pl != '/' %}{{ pl }}{% endif %}{% endif %}
-          {%- endcapture %}
-          {% assign lang_href_clean = lang_href | strip | replace: ' ', '' | replace: '//', '/' %}
-          <option value="{{ lang_href_clean | relative_url }}"{% if lang == site.active_lang %} selected{% endif %}>
-            {{ lang_label | strip }}
-          </option>
-        {% endfor %}
+        {{- options -}}
       </select>
     </div>
+
+    <noscript>
+      <ul class="lang-switcher__fallback">
+        {{- fallback -}}
+      </ul>
+    </noscript>
   </div>
+
   <script>
     (function () {
-      var sel = document.getElementById('sidebar-lang-select');
-      if (!sel || sel.dataset.bound) return;
-      sel.dataset.bound = '1';
-      sel.addEventListener('change', function () {
-        var v = this.value;
-        if (v) window.location.href = v;
+      var select = document.getElementById('lang-switcher-select');
+      if (!select || select.dataset.bound) return;
+      select.dataset.bound = '1';
+      /* Mémorise la valeur de départ pour pouvoir la restaurer si la navigation
+         est annulée (retour arrière, chargement interrompu). */
+      var current = select.value;
+      select.addEventListener('change', function () {
+        if (this.value && this.value !== current) {
+          window.location.assign(this.value);
+        }
+      });
+      window.addEventListener('pageshow', function () {
+        select.value = current;
       });
     })();
   </script>
-{% endif %}
+{%- endif -%}
