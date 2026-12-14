@@ -303,8 +303,34 @@ check(
     "la langue courante est marquée et n'est pas un lien vers elle-même",
 )
 
-# ------------------------------------------------- 8. permaliens tous résolus
-print("\n8. Aucun gabarit de permalien dans les URL publiées")
+# ----------------------------------------- 8. le voisin de rangée est intact
+print("\n8. Le sélecteur de thème partage la rangée sans dommage")
+
+# `_includes/sidebar.html` est une copie vendorisée du thème, qui n'existe que
+# pour y insérer le sélecteur de langue. Une copie figée se désynchronise en
+# silence : celle-ci datait de Chirpy 7.3, où le bouton de thème était un
+# simple `<i class="fas fa-adjust">`. En 7.6 c'est un menu de trois icônes
+# portant `data-theme-mode`, et la CSS du thème masque (`display: none`) toute
+# icône de `#mode-toggle` dépourvue de cet attribut : le bouton restait là, en
+# 28 × 28 px, mais vide. Le `Gemfile` autorisant `~> 7.3` sans `Gemfile.lock`
+# versionné, la CI suit la dernière 7.x — la dérive est donc invisible en
+# local comme en production.
+TOGGLE = re.compile(r'<button[^>]*id="mode-toggle".*?</button>', re.S)
+
+home_doc = read(home)
+toggle = TOGGLE.search(home_doc)
+if check(toggle is not None, "le bouton de thème est présent"):
+    icons = re.findall(r"<i\b[^>]*>", toggle.group(0))
+    keyed = [i for i in icons if "data-theme-mode=" in i]
+    check(
+        bool(icons) and len(keyed) == len(icons),
+        f"ses {len(icons)} icône(s) portent toutes `data-theme-mode`",
+        "une icône sans cet attribut est masquée par la CSS du thème : "
+        "la copie de _includes/sidebar.html a dérivé, resynchronise-la",
+    )
+
+# ------------------------------------------------- 9. permaliens tous résolus
+print("\n9. Aucun gabarit de permalien dans les URL publiées")
 
 # Polyglot >= 1.13 remplit `permalink_lang` pour tous les documents, avec le
 # permalien BRUT du front matter. Les onglets (_tabs/*.md) héritant du gabarit
@@ -342,8 +368,8 @@ check(
     "; ".join(f"{rel} → {', '.join(sorted(urls))}" for rel, urls in sorted(offenders.items())),
 )
 
-# ------------------------------------------------------ 9. `ferh=` tous convertis
-print("\n9. Aucun `ferh=` résiduel dans la sortie")
+# ----------------------------------------------------- 10. `ferh=` tous convertis
+print("\n10. Aucun `ferh=` résiduel dans la sortie")
 
 # Polyglot ne restitue `ferh=` en `href=` que dans les passes qu'il traite ; un
 # `ferh=` laissé tel quel est un lien mort et muet. Le composant n'émet donc
