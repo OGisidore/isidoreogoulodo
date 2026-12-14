@@ -14,12 +14,23 @@ languages: ["en", "fr-FR"]
 default_lang: "en"
 lang_from_path: true
 parallel_localization: true
-# Shared / heavy binary paths: do not prefix with /fr-FR/ (pages still load from site root)
+# Ressources partagées par toutes les langues : Polyglot ne doit ni les recopier
+# sous /fr-FR/, ni préfixer les liens qui les visent. Un seul exemplaire est servi
+# depuis la racine, donc un seul téléchargement et un cache navigateur commun.
+#
+# Attention : ce réglage n'agit que sur les fichiers *statiques*. Les ressources
+# du thème qui portent un front matter (assets/js/dist/app.min.js, sw.min.js,
+# assets/js/data/swconf.js) sont des pages Jekyll : elles restent dupliquées sous
+# /fr-FR/, sans conséquence — les pages françaises chargent `/app.min.js` depuis
+# la racine, les copies ne sont jamais référencées.
+#
+# `assets/js/data` est volontairement absent : search.json doit rester par langue
+# pour que la recherche ne renvoie pas de résultats dans la mauvaise langue
+# (voir _includes/search-loader.html).
 exclude_from_localization:
   - "assets/js/dist"
   - "assets/img"
-  - "sw.js"
-  - "swconf.js"
+  - "assets/css"
 
 # Load order: polyglot first (preprocesses each language build)
 plugins:
