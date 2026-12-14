@@ -11,85 +11,126 @@
 /* ----------------------------------------------------------------------------
    Sélecteur de langue (jekyll-polyglot) — barre latérale
 
-   Un sélecteur segmenté compact : « EN | FR », la langue courante en pastille
-   pleine. Pas de libellé ni d'icône : deux codes de langue côte à côte se
-   lisent seuls, et la barre latérale est étroite.
+   « EN | FR » en bout de la rangée d'icônes du bas : la langue active en ambre
+   et soulignée, l'autre en gris sourd, séparées d'un filet.
 
-   Volontairement autonome : en production Chirpy sert un build Bootstrap réduit
-   et ne charge plus le CDN, donc les utilitaires d'espacement et de typographie
-   n'existent pas. Tout est donc déclaré ici.
+   Trois contraintes de l'environnement, à ne pas perdre de vue en cas de
+   refonte :
 
-   Les couleurs reprennent les variables du thème (`--sidebar-*`) pour suivre
-   automatiquement les modes clair et sombre ; les variables `--bs-*` de
-   Bootstrap, elles, sont figées dans `:root` et ne changent jamais de mode.
+   1. En production, Chirpy ne charge plus Bootstrap depuis le CDN : il sert son
+      propre build réduit (`_sass/main.bundle.scss`), d'où les utilitaires
+      d'espacement et de typographie sont absents. Une maquette qui s'appuie
+      dessus paraît correcte en local et casse une fois déployée. Ce composant
+      n'utilise donc que ses propres classes.
+
+   2. Tout est scopé sous `#sidebar`. Le thème y place des règles à spécificité
+      d'ID sur de simples balises — `#sidebar ul { margin-bottom: 2rem }`,
+      `#sidebar a { color: … }` — qu'une règle de classe seule ne peut pas
+      battre. Sans ce préfixe, le `margin: 0` de la liste est ignoré et le
+      sélecteur flotte 32 px au-dessus de la rangée d'icônes.
+
+   3. Les couleurs reprennent les variables du thème (`--sidebar-*`) pour suivre
+      les modes clair et sombre ; les variables `--bs-*` de Bootstrap, elles,
+      sont figées dans `:root` et ne changent jamais de mode.
    ------------------------------------------------------------------------- */
 
-.lang-switcher {
-  width: 100%;
-  /* Aligné sur la rangée d'icônes de `.sidebar-bottom`, juste en dessous. */
-  padding: 0 1rem 0 2rem;
-  margin: 0.25rem 0 0.5rem;
-
-  @media all and (min-width: 1650px) {
-    padding-left: 2.75rem;
+/* L'ambre de la langue active est la seule teinte propre au composant : le
+   thème n'expose pas de couleur d'accent. Elle est donc déclarée selon le
+   protocole de Chirpy lui-même — préférence système tant que le lecteur n'a
+   rien choisi, attribut `data-bs-theme` dès qu'il bascule le mode à la main.
+   La nuance claire est assombrie (4,96:1 sur `--sidebar-bg`, contre 1,94:1
+   pour celle du mode sombre) : à 11 px et en gras, il faut 4,5:1. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme]) {
+    --lang-switcher-active: #e9a845;
   }
 }
 
-.lang-switcher__list {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  margin: 0;
-  /* Le rail autour des pastilles ; le padding laisse voir sa couleur. */
-  padding: 0.1875rem;
-  border-radius: 999px;
-  background-color: var(--sidebar-btn-bg);
-  /* `box-shadow` plutôt que `border` : même procédé que les boutons ronds de
-     Chirpy, et la bordure ne s'ajoute pas aux dimensions. */
-  box-shadow: var(--sidebar-border-color) 0 0 0 1px;
-  list-style: none;
+@media (prefers-color-scheme: light) {
+  :root:not([data-bs-theme]) {
+    --lang-switcher-active: #975f0c;
+  }
 }
 
-.lang-switcher__cell {
-  display: flex;
+:root[data-bs-theme='dark'] {
+  --lang-switcher-active: #e9a845;
 }
 
-.lang-switcher__item {
-  display: block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  color: var(--sidebar-btn-color);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.6;
-  text-decoration: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  user-select: none;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+:root[data-bs-theme='light'] {
+  --lang-switcher-active: #975f0c;
 }
 
-a.lang-switcher__item {
-  &:hover {
-    color: var(--sidebar-active-color);
-    background-color: var(--sidebar-hover-bg);
+#sidebar {
+  .lang-switcher {
+    /* Rejeté à droite de la rangée, derrière les icônes de contact. */
+    margin-left: auto;
+    /* Même décalage que les boutons ronds de Chirpy (`$btn-mb`, 0.5rem) : la
+       rangée les centre avec leur marge basse, il faut donc la même ici pour
+       que les deux retombent sur le même axe. */
+    margin-bottom: 0.5rem;
+  }
+
+  .lang-switcher__list {
+    display: flex;
+    align-items: center;
+    /* Écrase `#sidebar ul { margin-bottom: 2rem }` — voir l'en-tête. */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lang-switcher__cell {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Filet de séparation. `margin-bottom` compense la place réservée au
+     soulignement sous chaque langue : sans elle le filet serait centré sur la
+     boîte, donc nettement plus bas que le texte qu'il sépare. */
+  .lang-switcher__cell + .lang-switcher__cell::before {
+    content: '';
+    flex: 0 0 1px;
+    height: 0.75rem;
+    margin: 0 0.5rem 0.45rem;
+    background-color: var(--sidebar-btn-color);
+  }
+
+  .lang-switcher__item {
+    display: block;
+    /* Réservé sur toutes les langues, pas seulement l'active : autrement le
+       soulignement décalerait ses voisines au changement de langue. */
+    padding-bottom: 0.3rem;
+    border-bottom: 2px solid transparent;
+    color: var(--sidebar-muted-color);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
     text-decoration: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--sidebar-active-color);
-    outline-offset: 1px;
-  }
-}
+  a.lang-switcher__item {
+    &:hover {
+      color: var(--sidebar-active-color);
+      border-bottom-color: var(--sidebar-btn-color);
+      text-decoration: none;
+    }
 
-/* Pastille pleine : la couleur de texte « active » du thème passe en fond, et
-   le fond de la barre latérale en texte. Le contraste est donc celui que le
-   thème garantit déjà, dans les deux modes. */
-.lang-switcher__item--active {
-  color: var(--sidebar-bg);
-  background-color: var(--sidebar-active-color);
-  cursor: default;
+    &:focus-visible {
+      outline: 2px solid var(--lang-switcher-active);
+      outline-offset: 2px;
+    }
+  }
+
+  .lang-switcher__item--active {
+    color: var(--lang-switcher-active);
+    border-bottom-color: var(--lang-switcher-active);
+    cursor: default;
+  }
 }
