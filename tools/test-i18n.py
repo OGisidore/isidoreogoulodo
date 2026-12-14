@@ -95,7 +95,7 @@ if not SITE.is_dir():
 
 css = css_text()
 
-# ---------------------------------------------------------------- 1. classes
+# ---------------------------------------------------------------- 2. classes
 print("1. Toute classe du markup existe dans la CSS servie")
 
 home = SITE / "index.html"
@@ -121,6 +121,35 @@ check(
 )
 
 
+# ------------------------------------------------------ 2. spécificité d'ID
+print("\n2. Les règles du composant battent celles du thème")
+
+# Chirpy pose des règles à spécificité d'ID sur de simples balises
+# (`#sidebar ul { margin-bottom: 2rem }`, `#sidebar a { color: … }`). Une règle
+# de classe seule ne peut pas les battre : le composant doit être scopé sous
+# `#sidebar`, sinon ses propres déclarations sont ignorées en silence — c'est
+# ainsi que la liste a hérité d'une marge basse de 32 px.
+RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
+# Les commentaires sont retirés : sinon le dernier d'entre eux se retrouve
+# collé au sélecteur qui le suit, et pollue le message d'échec.
+bare_css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+unscoped = sorted(
+    {
+        part.strip()
+        for selector, _ in (m.groups() for m in RULE.finditer(bare_css))
+        if "lang-switcher" in selector
+        for part in selector.split(",")
+        if "lang-switcher" in part and "#sidebar" not in part
+    }
+)
+check(
+    not unscoped,
+    "toutes les règles du sélecteur sont scopées sous #sidebar",
+    f"règles trop faibles : {'; '.join(unscoped)}",
+)
+
+
 def declarations(cls: str, pseudo: bool = False) -> str:
     """Déclarations des règles ciblant .cls, espaces retirés.
 
@@ -136,8 +165,8 @@ def declarations(cls: str, pseudo: bool = False) -> str:
     return "".join(out).replace(" ", "")
 
 
-# ------------------------------------------------------- 2. bloc positionnant
-print("\n2. Tout élément en position:absolute a un ancêtre positionné")
+# ------------------------------------------------------- 3. bloc positionnant
+print("\n3. Tout élément en position:absolute a un ancêtre positionné")
 
 # Invariant réel : #sidebar est en position:fixed. Un enfant en
 # position:absolute sans ancêtre positionné *dans le composant* se cale donc
@@ -173,8 +202,8 @@ for cls, positioned in anchored:
         "sinon il se positionne par rapport à #sidebar (position:fixed)",
     )
 
-# --------------------------------------------------- 3. variables résolvables
-print("\n3. Aucune variable CSS non définie dans les styles du sélecteur")
+# --------------------------------------------------- 4. variables résolvables
+print("\n4. Aucune variable CSS non définie dans les styles du sélecteur")
 
 switcher_css = "\n".join(
     m.group(0)
@@ -199,8 +228,8 @@ check(
     f"variables Bootstrap insensibles au mode : {', '.join(mode_blind)}",
 )
 
-# -------------------------------------------------------------- 4. les cibles
-print("\n4. Le sélecteur pointe vers la même page dans l'autre langue")
+# -------------------------------------------------------------- 5. les cibles
+print("\n5. Le sélecteur pointe vers la même page dans l'autre langue")
 
 # (page, code actif, {code → URL attendue} pour les autres langues)
 cases = [
@@ -225,8 +254,8 @@ for rel, want_active, want_links in cases:
         f"obtenu : actif={active or '(aucun)'}, liens={links or '(aucun)'}",
     )
 
-# ------------------------------------- 5. aucun lien ramené vers sa propre langue
-print("\n5. Sur toutes les pages, chaque lien sort bien de la langue courante")
+# ------------------------------------- 6. aucun lien ramené vers sa propre langue
+print("\n6. Sur toutes les pages, chaque lien sort bien de la langue courante")
 
 # La régression à attraper : Polyglot réécrit `href="/…"` en
 # `href="/<lang>/…"` dans la passe française, ce qui ramenait TOUS les liens du
@@ -256,8 +285,8 @@ check(
     "; ".join(f"{rel} → {', '.join(urls)}" for rel, urls in sorted(self_links.items())),
 )
 
-# ------------------------------------------------------------------ 6. sans JS
-print("\n6. Le sélecteur fonctionne sans JavaScript")
+# ------------------------------------------------------------------ 7. sans JS
+print("\n7. Le sélecteur fonctionne sans JavaScript")
 
 home_markup = switcher_markup(home)
 check(
@@ -274,8 +303,8 @@ check(
     "la langue courante est marquée et n'est pas un lien vers elle-même",
 )
 
-# ------------------------------------------------- 7. permaliens tous résolus
-print("\n7. Aucun gabarit de permalien dans les URL publiées")
+# ------------------------------------------------- 8. permaliens tous résolus
+print("\n8. Aucun gabarit de permalien dans les URL publiées")
 
 # Polyglot >= 1.13 remplit `permalink_lang` pour tous les documents, avec le
 # permalien BRUT du front matter. Les onglets (_tabs/*.md) héritant du gabarit
@@ -313,8 +342,8 @@ check(
     "; ".join(f"{rel} → {', '.join(sorted(urls))}" for rel, urls in sorted(offenders.items())),
 )
 
-# ------------------------------------------------------ 8. `ferh=` tous convertis
-print("\n8. Aucun `ferh=` résiduel dans la sortie")
+# ------------------------------------------------------ 9. `ferh=` tous convertis
+print("\n9. Aucun `ferh=` résiduel dans la sortie")
 
 # Polyglot ne restitue `ferh=` en `href=` que dans les passes qu'il traite ; un
 # `ferh=` laissé tel quel est un lien mort et muet. Le composant n'émet donc
