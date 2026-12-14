@@ -60,9 +60,15 @@ dessus s'affiche correctement en local et casse une fois déployée — d'où le
 par le sélecteur de langue existe réellement dans la feuille servie.
 
 **2. Polyglot réécrit les `href` après rendu.** Dans la passe française, tout
-`href="/…"` devient `href="/fr-FR/…"`. Un lien vers une autre langue est donc
-ramené vers la langue courante. Pour y échapper, écrire `ferh="…"` : Polyglot le
-restitue en `href="…"` sans y toucher. Côté Liquid, `page.url` reste toujours
+`href="/…"` devient `href="/fr-FR/…"` — sauf s'il commence déjà par un code de
+langue connu. Un lien vers l'anglais est donc ramené vers la page courante. Pour
+y échapper, écrire `ferh="…"` : Polyglot le restitue en `href="…"` sans y
+toucher.
+
+Attention, `ferh=` n'est pas gratuit : Polyglot ne le convertit **dans la passe
+`default_lang`** que depuis la 1.13, et le `Gemfile` autorise `~> 1.8`. Le
+sélecteur n'émet donc `ferh=` que hors langue par défaut — là où la réécriture a
+lieu —, et un `href` ordinaire ailleurs. Côté Liquid, `page.url` reste toujours
 neutre (`/about/`, jamais `/fr-FR/about/`).
 
 ## Structure

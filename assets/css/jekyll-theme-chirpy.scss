@@ -11,132 +11,85 @@
 /* ----------------------------------------------------------------------------
    Sélecteur de langue (jekyll-polyglot) — barre latérale
 
-   Volontairement autonome : en production Chirpy sert un build Bootstrap réduit
-   et ne charge plus le CDN, donc ni `.form-select`, ni `.position-relative`,
-   ni les utilitaires d'espacement n'existent. Tout est donc déclaré ici, y
-   compris le `position: relative` du conteneur — sans lui, l'icône en
-   `position: absolute` se cale sur `#sidebar` (`position: fixed`) et va flotter
-   au milieu de la barre latérale.
+   Un sélecteur segmenté compact : « EN | FR », la langue courante en pastille
+   pleine. Pas de libellé ni d'icône : deux codes de langue côte à côte se
+   lisent seuls, et la barre latérale est étroite.
 
-   Les couleurs reprennent les variables du thème (`--sidebar-*`, `--text-*`)
-   pour suivre automatiquement les modes clair et sombre ; les variables
-   `--bs-*` de Bootstrap, elles, sont figées dans `:root` et ne changent jamais
-   de mode.
+   Volontairement autonome : en production Chirpy sert un build Bootstrap réduit
+   et ne charge plus le CDN, donc les utilitaires d'espacement et de typographie
+   n'existent pas. Tout est donc déclaré ici.
+
+   Les couleurs reprennent les variables du thème (`--sidebar-*`) pour suivre
+   automatiquement les modes clair et sombre ; les variables `--bs-*` de
+   Bootstrap, elles, sont figées dans `:root` et ne changent jamais de mode.
    ------------------------------------------------------------------------- */
 
 .lang-switcher {
   width: 100%;
-  /* Aligné sur le retrait des entrées de menu de Chirpy (li.nav-item). */
-  padding: 0 1.5rem;
-  margin: 0.25rem 0 1.25rem;
+  /* Aligné sur la rangée d'icônes de `.sidebar-bottom`, juste en dessous. */
+  padding: 0 1rem 0 2rem;
+  margin: 0.25rem 0 0.5rem;
 
   @media all and (min-width: 1650px) {
-    padding: 0 2.75rem;
+    padding-left: 2.75rem;
   }
 }
 
-.lang-switcher__label {
+.lang-switcher__list {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  /* Le rail autour des pastilles ; le padding laisse voir sa couleur. */
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background-color: var(--sidebar-btn-bg);
+  /* `box-shadow` plutôt que `border` : même procédé que les boutons ronds de
+     Chirpy, et la bordure ne s'ajoute pas aux dimensions. */
+  box-shadow: var(--sidebar-border-color) 0 0 0 1px;
+  list-style: none;
+}
+
+.lang-switcher__cell {
+  display: flex;
+}
+
+.lang-switcher__item {
   display: block;
-  margin-bottom: 0.4rem;
-  color: var(--text-muted-color);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  color: var(--sidebar-btn-color);
   font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-decoration: none;
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
-}
-
-.lang-switcher__control {
-  /* Référentiel de l'icône et du chevron. Indispensable : voir en-tête. */
-  position: relative;
-  display: block;
-}
-
-.lang-switcher__icon {
-  position: absolute;
-  top: 50%;
-  left: 0.75rem;
-  transform: translateY(-50%);
-  color: var(--sidebar-btn-color);
-  font-size: 0.8rem;
-  line-height: 1;
-  pointer-events: none;
-}
-
-/* Chevron dessiné en CSS : le chevron natif disparaît avec `appearance: none`,
-   et un SVG en data-URI ne pourrait pas suivre la couleur du thème. */
-.lang-switcher__control::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 0.9rem;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-top: -0.3rem;
-  border-right: 1.5px solid var(--sidebar-btn-color);
-  border-bottom: 1.5px solid var(--sidebar-btn-color);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-
-.lang-switcher__select {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  display: block;
-  width: 100%;
-  /* Dégage la place de l'icône à gauche et du chevron à droite. */
-  padding: 0.4rem 2rem 0.4rem 2.1rem;
-  border: 1px solid var(--sidebar-border-color);
-  border-radius: 0.75rem;
-  background-color: var(--sidebar-btn-bg);
-  color: var(--sidebar-muted-color);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.5;
-  cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
 
+a.lang-switcher__item {
   &:hover {
-    background-color: var(--sidebar-hover-bg);
     color: var(--sidebar-active-color);
+    background-color: var(--sidebar-hover-bg);
+    text-decoration: none;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--link-color);
-    outline-offset: 2px;
-  }
-
-  /* Le menu déroulant est rendu par le système : on lui redonne les couleurs du
-     corps de page, sans quoi Firefox hérite du fond de la barre latérale. */
-  option {
-    background-color: var(--main-bg);
-    color: var(--text-color);
+    outline: 2px solid var(--sidebar-active-color);
+    outline-offset: 1px;
   }
 }
 
-/* Repli sans JavaScript : liste de liens simples. */
-.lang-switcher__fallback {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.lang-switcher__fallback-item {
-  color: var(--sidebar-muted-color);
-
-  &[aria-current='page'] {
-    color: var(--sidebar-active-color);
-  }
+/* Pastille pleine : la couleur de texte « active » du thème passe en fond, et
+   le fond de la barre latérale en texte. Le contraste est donc celui que le
+   thème garantit déjà, dans les deux modes. */
+.lang-switcher__item--active {
+  color: var(--sidebar-bg);
+  background-color: var(--sidebar-active-color);
+  cursor: default;
 }
