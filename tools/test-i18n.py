@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Vérifie le sélecteur de langue (jekyll-polyglot + thème Chirpy).
 
-Chirpy embarque un build Bootstrap *tronqué* : beaucoup d'utilitaires
-(.position-relative, .form-select, .px-3 ...) n'existent pas. Toute classe
-utilisée dans le markup doit donc être présente dans la CSS réellement servie,
-sinon la mise en page casse silencieusement.
+Deux familles de régressions, toutes deux invisibles en local :
+
+* Chirpy embarque un build Bootstrap *tronqué* : beaucoup d'utilitaires
+  (.position-relative, .form-select, .px-3 ...) n'existent pas. Toute classe
+  utilisée dans le markup doit donc être présente dans la CSS réellement
+  servie, sinon la mise en page casse silencieusement en production.
+* Polyglot réécrit les `href` après rendu. Un lien vers une autre langue peut
+  donc se retrouver ramené vers la langue courante, ou garder son `ferh=`
+  d'échappement si la version de Polyglot ne le convertit pas dans cette passe.
 
 Usage:
     python3 tools/test-i18n.py [dossier_de_build]   # défaut: _site
@@ -46,23 +51,40 @@ def css_text() -> str:
 
 
 def switcher_markup(page: Path) -> str:
+    """Le <nav class="lang-switcher"> …</nav> de la page, vide s'il manque."""
     doc = read(page)
-    start = doc.find("lang-switcher")
+    start = doc.find('class="lang-switcher"')
     if start == -1:
         return ""
     start = doc.rfind("<", 0, start)
-    end = doc.find("</select>", start)
-    return doc[start : end + len("</select>")] if end != -1 else doc[start : start + 2000]
+    end = doc.find("</nav>", start)
+    return doc[start : end + len("</nav>")] if end != -1 else ""
 
 
-def options(markup: str) -> list[tuple[str, bool]]:
-    """[(url, selected)] dans l'ordre du markup."""
+ITEM = re.compile(r"<(a|span)\b([^>]*?)>([^<]*)</\1>", re.S)
+
+
+def items(markup: str) -> list[tuple[str, str | None, bool]]:
+    """[(code affiché, url ou None, actif)] dans l'ordre du markup.
+
+    `url is None` signale un élément qui n'est pas un lien — c'est ainsi que la
+    langue courante est rendue, pour ne pas pointer vers la page elle-même.
+    """
     out = []
-    for tag in re.finditer(r"<option\b([^>]*)>", markup):
-        attrs = tag.group(1)
-        value = re.search(r'value="([^"]*)"', attrs)
-        if value:
-            out.append((html.unescape(value.group(1)), "selected" in attrs))
+    for tag in ITEM.finditer(markup):
+        attrs, text = tag.group(2), tag.group(3)
+        if "lang-switcher__item" not in attrs:
+            continue
+        # `\bhref="` ne peut pas accrocher `hreflang="…"` : « href » y est suivi
+        # de « lang= », pas de « =" ».
+        href = re.search(r'\bhref="([^"]*)"', attrs)
+        out.append(
+            (
+                html.unescape(text).strip(),
+                html.unescape(href.group(1)) if href else None,
+                "lang-switcher__item--active" in attrs,
+            )
+        )
     return out
 
 
@@ -119,7 +141,8 @@ print("\n2. Tout élément en position:absolute a un ancêtre positionné")
 
 # Invariant réel : #sidebar est en position:fixed. Un enfant en
 # position:absolute sans ancêtre positionné *dans le composant* se cale donc
-# sur la barre latérale entière et flotte en son milieu.
+# sur la barre latérale entière et flotte en son milieu. Le rendu actuel n'en
+# contient aucun ; la vérification reste en place pour la prochaine refonte.
 stack: list[list[str]] = []
 anchored: list[tuple[str, bool]] = []
 for tag in re.finditer(r"<(/?)([a-zA-Z][\w-]*)([^>]*?)(/?)>", markup):
@@ -141,7 +164,8 @@ for tag in re.finditer(r"<(/?)([a-zA-Z][\w-]*)([^>]*?)(/?)>", markup):
             )
             anchored.append((cls, positioned))
 
-check(bool(anchored), "au moins un élément positionné à vérifier")
+if not anchored:
+    print("  \033[33m–\033[0m aucun élément en position:absolute dans le composant")
 for cls, positioned in anchored:
     check(
         positioned,
@@ -178,49 +202,76 @@ check(
 # -------------------------------------------------------------- 4. les cibles
 print("\n4. Le sélecteur pointe vers la même page dans l'autre langue")
 
+# (page, code actif, {code → URL attendue} pour les autres langues)
 cases = [
-    ("index.html", "/", "/fr-FR/"),
-    ("about/index.html", "/about/", "/fr-FR/about/"),
-    ("fr-FR/index.html", "/", "/fr-FR/"),
-    ("fr-FR/about/index.html", "/about/", "/fr-FR/about/"),
+    ("index.html", "EN", {"FR": "/fr-FR/"}),
+    ("about/index.html", "EN", {"FR": "/fr-FR/about/"}),
+    ("fr-FR/index.html", "FR", {"EN": "/"}),
+    ("fr-FR/about/index.html", "FR", {"EN": "/about/"}),
 ]
 
-for rel, want_en, want_fr in cases:
+for rel, want_active, want_links in cases:
     page = SITE / rel
     if not page.is_file():
         check(False, f"{rel} existe")
         continue
-    opts = options(switcher_markup(page))
-    urls = [u for u, _ in opts]
+    found = items(switcher_markup(page))
+    active = [code for code, _, is_active in found if is_active]
+    links = {code: url for code, url, is_active in found if not is_active}
+    expected = " | ".join(f"{c}→{u}" for c, u in want_links.items())
     check(
-        urls == [want_en, want_fr],
-        f"{rel} → {want_en} | {want_fr}",
-        f"obtenu : {' | '.join(urls) if urls else '(aucune option)'}",
+        active == [want_active] and links == want_links,
+        f"{rel} : {want_active} actif, {expected}",
+        f"obtenu : actif={active or '(aucun)'}, liens={links or '(aucun)'}",
     )
 
-# --------------------------------------------------------- 5. langue courante
-print("\n5. La langue courante est bien pré-sélectionnée")
+# ------------------------------------- 5. aucun lien ramené vers sa propre langue
+print("\n5. Sur toutes les pages, chaque lien sort bien de la langue courante")
 
-for rel, idx, label in [("index.html", 0, "en"), ("fr-FR/index.html", 1, "fr-FR")]:
-    page = SITE / rel
-    if not page.is_file():
+# La régression à attraper : Polyglot réécrit `href="/…"` en
+# `href="/<lang>/…"` dans la passe française, ce qui ramenait TOUS les liens du
+# sélecteur vers la page courante.
+pages = sorted(SITE.rglob("*.html"))
+PREFIX = re.compile(r"^/fr-FR(?=/|$)")
+
+self_links: dict[str, list[str]] = {}
+with_switcher = 0
+for page in pages:
+    markup_page = switcher_markup(page)
+    if not markup_page:
         continue
-    opts = options(switcher_markup(page))
-    selected = [i for i, (_, sel) in enumerate(opts) if sel]
-    check(
-        selected == [idx],
-        f"{rel} présélectionne « {label} »",
-        f"index sélectionné(s) : {selected}",
-    )
+    with_switcher += 1
+    page_is_fr = PREFIX.search("/" + str(page.relative_to(SITE))) is not None
+    for code, url, is_active in items(markup_page):
+        if is_active or url is None:
+            continue
+        target_is_fr = bool(PREFIX.match(url))
+        if target_is_fr == page_is_fr:
+            self_links.setdefault(str(page.relative_to(SITE)), []).append(f"{code}→{url}")
 
-# ------------------------------------------------------------------ 6. no-js
-print("\n6. Repli sans JavaScript")
-
+check(with_switcher > 0, f"{with_switcher} page(s) portent le sélecteur")
 check(
-    "<noscript>" in switcher_markup(SITE / "index.html")
-    or "<noscript>" in read(SITE / "index.html"),
-    "un repli <noscript> est présent",
-    "sans JS le <select> ne navigue pas du tout",
+    not self_links,
+    "aucun lien ne pointe vers la langue de la page qui le porte",
+    "; ".join(f"{rel} → {', '.join(urls)}" for rel, urls in sorted(self_links.items())),
+)
+
+# ------------------------------------------------------------------ 6. sans JS
+print("\n6. Le sélecteur fonctionne sans JavaScript")
+
+home_markup = switcher_markup(home)
+check(
+    "<script" not in home_markup,
+    "le composant n'embarque aucun script",
+)
+check(
+    all(url for _, url, is_active in items(home_markup) if not is_active),
+    "chaque langue inactive est un lien <a href> ordinaire",
+    "sans href, seul du JS pourrait naviguer",
+)
+check(
+    any(is_active and url is None for _, url, is_active in items(home_markup)),
+    "la langue courante est marquée et n'est pas un lien vers elle-même",
 )
 
 # ------------------------------------------------- 7. permaliens tous résolus
@@ -252,7 +303,6 @@ TEMPLATED_URL = re.compile(
 )
 
 offenders: dict[str, set[str]] = {}
-pages = sorted(SITE.rglob("*.html"))
 for page in pages:
     for match in TEMPLATED_URL.finditer(read(page)):
         offenders.setdefault(str(page.relative_to(SITE)), set()).add(match.group(1))
@@ -261,6 +311,21 @@ check(
     not offenders,
     f"les {len(pages)} pages construites ne publient que des adresses résolues",
     "; ".join(f"{rel} → {', '.join(sorted(urls))}" for rel, urls in sorted(offenders.items())),
+)
+
+# ------------------------------------------------------ 8. `ferh=` tous convertis
+print("\n8. Aucun `ferh=` résiduel dans la sortie")
+
+# Polyglot ne restitue `ferh=` en `href=` que dans les passes qu'il traite ; un
+# `ferh=` laissé tel quel est un lien mort et muet. Le composant n'émet donc
+# `ferh=` que hors langue par défaut — ce test garde la règle honnête.
+leftovers = sorted(
+    str(page.relative_to(SITE)) for page in pages if 'ferh="' in read(page)
+)
+check(
+    not leftovers,
+    "tous les `ferh=` ont été convertis en `href=` par Polyglot",
+    f"pages concernées : {', '.join(leftovers)}",
 )
 
 # ------------------------------------------------------------------- résultat
