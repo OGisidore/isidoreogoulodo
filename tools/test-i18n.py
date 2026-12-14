@@ -223,6 +223,46 @@ check(
     "sans JS le <select> ne navigue pas du tout",
 )
 
+# ------------------------------------------------- 7. permaliens tous résolus
+print("\n7. Aucun gabarit de permalien dans les URL publiées")
+
+# Polyglot >= 1.13 remplit `permalink_lang` pour tous les documents, avec le
+# permalien BRUT du front matter. Les onglets (_tabs/*.md) héritant du gabarit
+# `permalink: /:title/` (_config.yml → defaults), leurs consommateurs ont publié
+# des URL littérales « /:title/ ». Voir _plugins/polyglot-i18n-urls.rb.
+PLACEHOLDERS = (
+    "title",
+    "year",
+    "month",
+    "day",
+    "slug",
+    "categories",
+    "collection",
+    "name",
+    "path",
+    "output_ext",
+    "i_day",
+    "i_month",
+    "short_year",
+    "y_day",
+)
+# `ferh=` est l'échappatoire de Polyglot : un href qu'il ne doit pas préfixer.
+TEMPLATED_URL = re.compile(
+    r'(?:href|ferh|src|value)="([^"]*:(?:' + "|".join(PLACEHOLDERS) + r')[^"]*)"'
+)
+
+offenders: dict[str, set[str]] = {}
+pages = sorted(SITE.rglob("*.html"))
+for page in pages:
+    for match in TEMPLATED_URL.finditer(read(page)):
+        offenders.setdefault(str(page.relative_to(SITE)), set()).add(match.group(1))
+
+check(
+    not offenders,
+    f"les {len(pages)} pages construites ne publient que des adresses résolues",
+    "; ".join(f"{rel} → {', '.join(sorted(urls))}" for rel, urls in sorted(offenders.items())),
+)
+
 # ------------------------------------------------------------------- résultat
 print(f"\n{'─' * 58}")
 if failures:
