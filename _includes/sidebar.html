@@ -1,3 +1,23 @@
+{%- comment -%}
+  COPIE VENDORISÉE de _includes/sidebar.html du thème Chirpy (suivie : 7.6.0).
+
+  Elle n'existe que pour une ligne : l'appel à language-switcher.html, en bout
+  de `.sidebar-bottom`. Tout le reste doit rester identique au thème.
+
+  À RESYNCHRONISER À CHAQUE MONTÉE DE CHIRPY. Le `Gemfile` autorise `~> 7.3` et
+  `Gemfile.lock` est ignoré par git : la CI construit donc avec la dernière 7.x,
+  pendant qu'un poste de travail peut garder la sienne. Une copie figée se
+  désynchronise en silence — c'est exactement ce qui est arrivé ici : la copie
+  datait de la 7.3, où le sélecteur de thème était un simple bouton
+  `<i class="fas fa-adjust">`. En 7.6 c'est un menu de trois icônes portant
+  `data-theme-mode`, et la CSS du thème masque (`display: none`) toute icône de
+  `#mode-toggle` qui n'a pas cet attribut. Le bouton existait toujours, en
+  28 × 28 px, mais vide : plus aucune icône visible.
+
+  Pour comparer après une montée de version :
+      diff _includes/sidebar.html "$(bundle show jekyll-theme-chirpy)/_includes/sidebar.html"
+{%- endcomment -%}
+
 <!-- The Side Bar -->
 
 <aside aria-label="Sidebar" id="sidebar" class="d-flex flex-column align-items-end">
@@ -40,11 +60,53 @@
     </ul>
   </nav>
 
-  <div class="sidebar-bottom d-flex flex-wrap  align-items-center w-100">
-    {% unless site.theme_mode %}
-      <button type="button" class="btn btn-link nav-link" aria-label="Switch Mode" id="mode-toggle">
-        <i class="fas fa-adjust"></i>
-      </button>
+  <div class="sidebar-bottom d-flex flex-wrap align-items-center w-100">
+    {% unless site.theme_mode == 'light' or site.theme_mode == 'dark' %}
+      {%- capture icon_system -%}
+        <i class="fa-solid fa-display" data-theme-mode="system"></i>
+      {%- endcapture -%}
+
+      {%- capture icon_light -%}
+        <i class="fa-regular fa-sun" data-theme-mode="light"></i>
+      {%- endcapture -%}
+
+      {%- capture icon_dark -%}
+        <i class="fa-regular fa-moon" data-theme-mode="dark"></i>
+      {%- endcapture -%}
+
+      <div class="btn-group dropup">
+        <button
+          type="button"
+          class="btn btn-link nav-link"
+          aria-label="Switch Mode"
+          id="mode-toggle"
+          data-bs-toggle="dropdown"
+        >
+          {{- icon_light -}}
+          {{- icon_dark -}}
+          {{- icon_system -}}
+        </button>
+        <ul class="dropdown-menu rounded-3 mb-1 p-1">
+          <li>
+            <button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="light">
+              {{- icon_light -}}
+              {{- site.data.locales[lang].theme.light -}}
+            </button>
+          </li>
+          <li>
+            <button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="dark">
+              {{- icon_dark -}}
+              {{- site.data.locales[lang].theme.dark -}}
+            </button>
+          </li>
+          <li>
+            <button class="dropdown-item d-flex align-items-center" type="button" data-theme-mode="system">
+              {{- icon_system -}}
+              {{- site.data.locales[lang].theme.system -}}
+            </button>
+          </li>
+        </ul>
+      </div>
 
       {% if site.data.contact.size > 0 %}
         <span class="icon-border"></span>
@@ -68,7 +130,7 @@
           {%- endunless -%}
           {%- assign email = site.social.email | split: '@' -%}
           {%- capture url -%}
-            javascript:location.href = 'mailto:' + ['{{ email[0] }}','{{ email[1] }}'].join('@')
+            javascript:void(location.href = 'mailto:' + ['{{ email[0] }}','{{ email[1] }}'].join('@'))
           {%- endcapture -%}
         {% when 'rss' %}
           {% assign url = '/feed.xml' | relative_url %}
@@ -100,6 +162,7 @@
       {% endif %}
     {% endfor %}
 
+    {% comment %} Seul ajout du dépôt à ce fichier. {% endcomment %}
     {% include language-switcher.html lang=include.lang %}
   </div>
   <!-- .sidebar-bottom -->

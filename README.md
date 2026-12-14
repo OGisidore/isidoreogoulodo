@@ -44,9 +44,9 @@ Le nom de fichier doit porter la même date que le champ `date` du front matter.
 
 Rien d'autre à modifier : le sélecteur et les liens `hreflang` se déduisent de là.
 
-## Trois pièges à connaître
+## Quatre pièges à connaître
 
-Ces trois comportements ont déjà causé des bugs invisibles en local. Les relire
+Ces quatre comportements ont déjà causé des bugs invisibles en local. Les relire
 avant toute modification de la barre latérale ou des URL.
 
 **1. Chirpy ne sert pas le même CSS en local et en production.** En
@@ -79,11 +79,30 @@ silence — c'est ainsi que la liste du sélecteur a hérité d'une marge basse 
 latérale doit donc être scopé sous `#sidebar`.
 [`tools/test-i18n.py`](tools/test-i18n.py) vérifie que c'est bien le cas.
 
+**4. Six fichiers du thème sont recopiés ici, et dérivent en silence.**
+`_includes/{lang,metadata-hook,search-loader,sidebar}.html` et
+`_layouts/{default,home}.html` écrasent ceux de Chirpy. Le `Gemfile` autorise
+`~> 7.3` et `Gemfile.lock` est ignoré par git : la CI construit donc avec la
+dernière 7.x, pendant qu'un poste de travail garde la sienne. Une copie figée
+se désynchronise sans rien signaler.
+
+C'est arrivé à `sidebar.html` : la copie datait de la 7.3, où le sélecteur de
+thème était un simple `<i class="fas fa-adjust">`. En 7.6 c'est un menu de
+trois icônes portant `data-theme-mode`, et la CSS du thème masque toute icône
+de `#mode-toggle` qui n'a pas cet attribut — le bouton restait là, en
+28 × 28 px, mais vide. `tools/test-i18n.py` garde désormais ce cas, mais lui
+seul : après une montée de version, comparer chaque copie à son original.
+
+```console
+$ diff _includes/sidebar.html "$(bundle show jekyll-theme-chirpy)/_includes/sidebar.html"
+```
+
 ## Structure
 
 ```text
 _data/lang_switcher.yml          libellés du sélecteur de langue
 _includes/language-switcher.html le sélecteur (barre latérale)
+_includes/sidebar.html           copie du thème, pour y insérer le sélecteur
 _includes/metadata-hook.html     liens hreflang (point d'extension de Chirpy)
 _includes/search-loader.html     recherche, index par langue
 _plugins/polyglot-i18n-urls.rb   canonical + alternates par langue
