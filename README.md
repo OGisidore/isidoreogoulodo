@@ -44,9 +44,9 @@ Le nom de fichier doit porter la même date que le champ `date` du front matter.
 
 Rien d'autre à modifier : le sélecteur et les liens `hreflang` se déduisent de là.
 
-## Deux pièges à connaître
+## Trois pièges à connaître
 
-Ces deux comportements ont déjà causé des bugs invisibles en local. Les relire
+Ces trois comportements ont déjà causé des bugs invisibles en local. Les relire
 avant toute modification de la barre latérale ou des URL.
 
 **1. Chirpy ne sert pas le même CSS en local et en production.** En
@@ -70,6 +70,14 @@ Attention, `ferh=` n'est pas gratuit : Polyglot ne le convertit **dans la passe
 sélecteur n'émet donc `ferh=` que hors langue par défaut — là où la réécriture a
 lieu —, et un `href` ordinaire ailleurs. Côté Liquid, `page.url` reste toujours
 neutre (`/about/`, jamais `/fr-FR/about/`).
+
+**3. Le thème pose des règles à spécificité d'ID sur de simples balises.**
+`#sidebar ul { margin-bottom: 2rem }`, `#sidebar a { color: … }` : une règle de
+classe seule ne les bat pas, et la déclaration du composant est ignorée en
+silence — c'est ainsi que la liste du sélecteur a hérité d'une marge basse de
+32 px qui la décalait de la rangée d'icônes. Tout ce qui s'insère dans la barre
+latérale doit donc être scopé sous `#sidebar`.
+[`tools/test-i18n.py`](tools/test-i18n.py) vérifie que c'est bien le cas.
 
 ## Structure
 
