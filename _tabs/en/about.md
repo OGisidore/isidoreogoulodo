@@ -2,6 +2,10 @@
 # the default layout is 'page'
 icon: fas fa-info-circle
 order: 4
+# `page_id` rapproche les deux versions de cet onglet ; `lang-exclusive` empêche
+# l'une de servir de repli à l'autre. Même convention que les articles.
+page_id: tab-about
+lang-exclusive: ['en']
 ---
 
 # 👋 Hi!

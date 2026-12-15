@@ -9,6 +9,32 @@
 ';
 
 /* ----------------------------------------------------------------------------
+   Biographie de la barre latérale — débordement sur la navigation
+
+   Chirpy fige la hauteur du sous-titre : `#sidebar .site-subtitle { height: 3rem }`.
+   C'est une réserve calculée pour deux lignes (2 × 22,8 px = 45,6 px), et comme
+   `overflow` reste `visible`, une biographie plus longue sort de sa boîte sans
+   rien pousser. La nôtre tient sur trois lignes (68 px) : elle dépassait de
+   20 px, dont 4 px sous la première entrée du menu, que la pastille de l'entrée
+   active recouvrait.
+
+   `min-height` conserve la réserve du thème — une biographie courte ne fait donc
+   pas remonter le menu, et la mise en page reste stable d'une page à l'autre —
+   mais laisse la boîte grandir avec le texte. La marge basse donne en plus un
+   écart franc avec la première entrée.
+
+   Même spécificité que la règle du thème (`#sidebar` + une classe) : c'est
+   l'ordre qui tranche, et cette feuille est chargée après `main`. Voir aussi le
+   piège 3 du README.
+   ------------------------------------------------------------------------- */
+
+#sidebar .site-subtitle {
+  height: auto;
+  min-height: 3rem;
+  margin-bottom: 0.75rem;
+}
+
+/* ----------------------------------------------------------------------------
    Sélecteur de langue (jekyll-polyglot) — barre latérale
 
    « EN | FR » en bout de la rangée d'icônes du bas : la langue active en ambre
