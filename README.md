@@ -35,14 +35,37 @@ Deux clés de front matter font le lien entre les traductions :
 
 Le nom de fichier doit porter la même date que le champ `date` du front matter.
 
+## Traduire un onglet
+
+Les onglets suivent la même règle que les articles : un dossier par langue, un
+`page_id` commun, un `lang-exclusive` pour que l'une ne serve pas de repli à
+l'autre.
+
+```text
+_tabs/en/about.md       page_id: tab-about   lang-exclusive: ['en']
+_tabs/fr-FR/about.md    page_id: tab-about   lang-exclusive: ['fr-FR']
+```
+
+Sans `lang-exclusive`, Polyglot sert la version par défaut en repli : la page
+française s'affiche alors avec un titre traduit mais un corps anglais, ce qui
+ne saute pas aux yeux. `tools/test-i18n.py` compare donc les deux corps.
+
+Les onglets `archives`, `categories` et `tags` n'ont pas de prose : leur contenu
+vient du thème, déjà traduit. Seul leur titre est localisé, par
+`_data/locales/<langue>.yml` du thème — d'où « À propos » dans le menu français
+même avant cette traduction.
+
 ## Ajouter une langue
 
 1. Ajouter le code à `languages:` dans `_config.yml` (il doit correspondre à un
    fichier de `_data/locales/` du thème, par ex. `es-ES.yml`).
-2. Créer `_posts/<code>/`.
+2. Créer `_posts/<code>/` et `_tabs/<code>/`.
 3. Ajouter un bloc dans [`_data/lang_switcher.yml`](_data/lang_switcher.yml).
 
 Rien d'autre à modifier : le sélecteur et les liens `hreflang` se déduisent de là.
+
+Une réserve : `tagline` dans `_config.yml` est globale et s'affiche donc en
+anglais sous le titre, quelle que soit la langue.
 
 ## Quatre pièges à connaître
 
@@ -100,6 +123,7 @@ $ diff _includes/sidebar.html "$(bundle show jekyll-theme-chirpy)/_includes/side
 ## Structure
 
 ```text
+_tabs/<langue>/about.md          la page À propos, une par langue
 _data/lang_switcher.yml          libellés du sélecteur de langue
 _includes/language-switcher.html le sélecteur (barre latérale)
 _includes/sidebar.html           copie du thème, pour y insérer le sélecteur

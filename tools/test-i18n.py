@@ -383,6 +383,53 @@ check(
     f"pages concernées : {', '.join(leftovers)}",
 )
 
+# ------------------------------------------------- 11. l'onglet À propos traduit
+print("\n11. L'onglet À propos a bien une version par langue")
+
+# Sans `lang-exclusive`, Polyglot sert la version par défaut en repli : la page
+# française s'affichait en anglais, titre traduit mais corps anglais. Le test
+# compare les corps plutôt que les titres, que le thème localise tout seul
+# depuis `_data/locales`, et qui passaient donc déjà.
+BODY = re.compile(r'<div class="content">(.*?)</div>', re.S)
+
+
+def body(rel: str) -> str:
+    page = SITE / rel
+    if not page.is_file():
+        return ""
+    found = BODY.search(read(page))
+    return " ".join(found.group(1).split()) if found else ""
+
+
+en_body, fr_body = body("about/index.html"), body("fr-FR/about/index.html")
+check(bool(en_body) and bool(fr_body), "les deux pages À propos ont un corps")
+check(
+    bool(en_body) and bool(fr_body) and en_body != fr_body,
+    "le corps de /fr-FR/about/ diffère de celui de /about/",
+    "identiques : la version française retombe sur l'anglaise "
+    "(`lang-exclusive` manquant dans _tabs/<lang>/about.md ?)",
+)
+
+# ------------------------------------------ 12. la biographie ne déborde plus
+print("\n12. La biographie ne déborde pas sur la navigation")
+
+# Chirpy fige `#sidebar .site-subtitle { height: 3rem }`, une réserve pour deux
+# lignes, et laisse `overflow: visible` : une biographie de trois lignes sort de
+# sa boîte et passe sous la première entrée du menu. Notre règle la libère, mais
+# à spécificité ÉGALE — c'est l'ordre dans la feuille qui tranche. D'où ce test :
+# il ne vérifie pas la règle, il vérifie qu'elle arrive bien après celle du thème.
+SUBTITLE = re.compile(r"#sidebar\s+\.site-subtitle[^{]*\{([^}]*)\}")
+
+rules = [(m.start(), m.group(1).replace(" ", "")) for m in SUBTITLE.finditer(css)]
+if check(bool(rules), "la règle du sous-titre est dans la feuille servie"):
+    last = max(rules, key=lambda r: r[0])[1]
+    fixed = [pos for pos, decl in rules if "height:3rem" in decl]
+    check(
+        not fixed or "height:auto" in last,
+        "la hauteur figée du thème est bien relâchée en dernier",
+        f"dernière règle appliquée : {last or '(vide)'}",
+    )
+
 # ------------------------------------------------------------------- résultat
 print(f"\n{'─' * 58}")
 if failures:
